@@ -1,0 +1,363 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bhundacademy Online Stuff</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #000;
+      color: #fff;
+      overflow: hidden;
+    }
+    .pdf-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      z-index: 1;
+    }
+    .video-container {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 240px;
+      height: 135px;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      z-index: 2;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .controls {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.8rem 1rem;
+      z-index: 3;
+      backdrop-filter: blur(5px);
+      transition: opacity 0.3s ease;
+    }
+    .controls-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .controls button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0.4rem;
+      border-radius: 50%;
+      transition: all 0.2s ease;
+    }
+    .controls button:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    .controls img {
+      width: 1.8rem;
+      height: 1.8rem;
+    }
+    .play-pause-btn {
+      background: #6B63FE !important;
+      width: 2.5rem;
+      height: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .play-pause-icon {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: white;
+    }
+    .time {
+      font-size: 0.9rem;
+      color: #ccc;
+      font-family: 'Courier New', monospace;
+      min-width: 120px;
+    }
+    .progress-container {
+      position: absolute;
+      bottom: 3.5rem;
+      left: 1rem;
+      right: 1rem;
+      height: 6px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 3px;
+      cursor: pointer;
+      z-index: 4;
+      transition: opacity 0.3s ease;
+    }
+    .progress-bar {
+      height: 100%;
+      background: #6B63FE;
+      border-radius: 3px;
+      width: 0%;
+      position: relative;
+    }
+    .progress-bar::after {
+      content: '';
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .progress-container:hover .progress-bar::after {
+      opacity: 1;
+    }
+
+    .hide-controls {
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    /* Speed control styles */
+    .speed-control {
+      position: relative;
+      display: inline-block;
+    }
+    .speed-btn {
+      background: none;
+      border: none;
+      color: white;
+      padding: 0.5rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      min-width: 50px;
+      text-align: center;
+    }
+    .speed-options {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      background: rgba(0,0,0,0.8);
+      border-radius: 4px;
+      padding: 0.5rem;
+      display: none;
+      flex-direction: column;
+      min-width: 80px;
+      z-index: 10;
+    }
+    .speed-option {
+      background: none;
+      border: none;
+      color: white;
+      padding: 0.5rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .speed-option:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    .speed-control:hover .speed-options {
+      display: flex;
+    }
+  </style>
+<style type="text/css">* {user-select: auto !important; -webkit-user-select: auto !important;}</style><input type="hidden" id="inject_idm_text_selection"></head>
+<body>
+
+  <iframe class="pdf-container" id="pdfFrame"></iframe>
+
+  <div class="video-container" id="videoContainer">
+    <video id="video" playsinline=""></video>
+  </div>
+
+  <div class="progress-container" id="progressContainer">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="controls" id="controls">
+    <div class="controls-left">
+      <button id="playPause" class="play-pause-btn">
+        <span class="play-pause-icon" id="playIcon">▶</span>
+      </button>
+      <button id="rewind">
+        <img src="https://www.pw.live/watch/backward.svg" alt="rewind">
+      </button>
+      <button id="forward">
+        <img src="https://www.pw.live/watch/forward.svg" alt="forward">
+      </button>
+      <div class="time" id="time">00:00:00 / 00:00:00</div>
+    </div>
+    <div class="controls-right">
+      <div class="speed-control">
+        <button class="speed-btn" id="speedBtn">1x</button>
+        <div class="speed-options" id="speedOptions">
+          <button class="speed-option" data-speed="0.5">0.5x</button>
+          <button class="speed-option" data-speed="0.75">0.75x</button>
+          <button class="speed-option" data-speed="1">1x</button>
+          <button class="speed-option" data-speed="1.25">1.25x</button>
+          <button class="speed-option" data-speed="1.5">1.5x</button>
+          <button class="speed-option" data-speed="2">2x</button>
+        </div>
+      </div>
+      <button id="fullscreen">
+        <img src="https://www.pw.live/watch/maximize.svg" alt="fullscreen">
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const videoURL = params.get("playurl");
+    const pdfURL = params.get("pdf");
+
+    const video = document.getElementById("video");
+    const playPause = document.getElementById("playPause");
+    const playIcon = document.getElementById("playIcon");
+    const forward = document.getElementById("forward");
+    const rewind = document.getElementById("rewind");
+    const fullscreen = document.getElementById("fullscreen");
+    const time = document.getElementById("time");
+    const pdfFrame = document.getElementById("pdfFrame");
+    const progressContainer = document.getElementById("progressContainer");
+    const progressBar = document.getElementById("progressBar");
+    const videoContainer = document.getElementById("videoContainer");
+    const controls = document.getElementById("controls");
+    const speedBtn = document.getElementById("speedBtn");
+    const speedOptions = document.getElementById("speedOptions");
+
+    function getVideoType(url) {
+      if (url.endsWith(".mp4")) return "video/mp4";
+      if (url.endsWith(".webm")) return "video/webm";
+      if (url.endsWith(".m3u8")) return "application/x-mpegURL";
+      return "video/mp4";
+    }
+
+    const source = document.createElement("source");
+    source.src = videoURL;
+    source.type = getVideoType(videoURL);
+    video.appendChild(source);
+    video.load();
+
+    pdfFrame.src = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(pdfURL)}`;
+
+    playPause.addEventListener("click", () => {
+      if (video.paused) {
+        video.play();
+        playIcon.textContent = "❚❚";
+      } else {
+        video.pause();
+        playIcon.textContent = "▶";
+      }
+    });
+
+    forward.addEventListener("click", () => {
+      video.currentTime += 10;
+    });
+
+    rewind.addEventListener("click", () => {
+      video.currentTime -= 10;
+    });
+
+    fullscreen.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    });
+
+    // Speed control functionality
+    document.querySelectorAll('.speed-option').forEach(option => {
+      option.addEventListener('click', () => {
+        const speed = parseFloat(option.getAttribute('data-speed'));
+        video.playbackRate = speed;
+        speedBtn.textContent = speed + 'x';
+      });
+    });
+
+    function format(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    video.addEventListener("timeupdate", () => {
+      time.textContent = `${format(video.currentTime)} / ${format(video.duration || 0)}`;
+      const progress = (video.currentTime / video.duration) * 100;
+      progressBar.style.width = `${progress}%`;
+    });
+
+    progressContainer.addEventListener("click", (e) => {
+      const rect = progressContainer.getBoundingClientRect();
+      const pos = (e.clientX - rect.left) / rect.width;
+      video.currentTime = pos * video.duration;
+    });
+
+    // Auto-hide controls in fullscreen
+    let hideTimer;
+    let isFullscreen = false;
+
+    function showControlsTemporarily() {
+      controls.classList.remove("hide-controls");
+      progressContainer.classList.remove("hide-controls");
+      clearTimeout(hideTimer);
+      if (isFullscreen) {
+        hideTimer = setTimeout(() => {
+          controls.classList.add("hide-controls");
+          progressContainer.classList.add("hide-controls");
+        }, 3000);
+      }
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      isFullscreen = !!document.fullscreenElement;
+
+      if (isFullscreen) {
+        pdfFrame.style.position = "fixed";
+        pdfFrame.style.top = "0";
+        pdfFrame.style.left = "0";
+        pdfFrame.style.width = "100vw";
+        pdfFrame.style.height = "100vh";
+        pdfFrame.style.zIndex = "1";
+
+        videoContainer.style.position = "fixed";
+        videoContainer.style.width = "240px";
+        videoContainer.style.height = "135px";
+        videoContainer.style.top = "1rem";
+        videoContainer.style.right = "1rem";
+        videoContainer.style.zIndex = "2";
+
+        showControlsTemporarily();
+      } else {
+        pdfFrame.style = "";
+        videoContainer.style = "";
+        controls.classList.remove("hide-controls");
+        progressContainer.classList.remove("hide-controls");
+      }
+    });
+
+    // Tap screen to show controls again
+    document.addEventListener("click", () => {
+      if (isFullscreen) showControlsTemporarily();
+    });
+  </script>
+
+
+</body></html>
